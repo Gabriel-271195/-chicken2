@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>小雞過馬路</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", sans-serif;
+    background: #87ceeb;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; padding: 16px;
+  }
+  h1 { color: #333; margin-bottom: 8px; }
+  .info { color: #333; margin-bottom: 8px; font-size: 18px; }
+  #game {
+    position: relative;
+    width: 480px; height: 640px;
+    background: linear-gradient(to bottom, #7ec850 0 80px, #555 80px 120px, #444 120px 480px, #7ec850 480px 640px);
+    border: 3px solid #333;
+    overflow: hidden;
+  }
+  .lane { position: absolute; left: 0; right: 0; height: 8px; background: rgba(255,255,255,0.6); }
+  .car {
+    position: absolute;
+    height: 40px; width: 60px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+  }
+  #chicken {
+    position: absolute;
+    font-size: 36px;
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    transition: none;
+  }
+  #overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.55);
+    color: #fff;
+    font-size: 24px;
+    text-align: center;
+    gap: 12px;
+  }
+  button {
+    padding: 10px 20px; font-size: 18px; cursor: pointer;
+    border: none; border-radius: 8px; background: #ffcc00; color: #333;
+  }
+  .controls { margin-top: 10px; color: #333; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>🐔 小雞過馬路</h1>
+  <div class="info">分數: <span id="score">0</span>　最高: <span id="best">0</span></div>
+  <div id="game">
+    <div id="chicken">🐔</div>
+    <div id="overlay">
+      <div>小雞過馬路</div>
+      <div style="font-size:16px">按方向鍵或 WASD 移動，到達對岸得分</div>
+      <button id="startBtn">開始遊戲</button>
+    </div>
+  </div>
+  <div class="controls">方向鍵 / WASD 移動 · 空白鍵開始</div>
+
+<script>
+const game = document.getElementById('game');
+const chicken = document.getElementById('chicken');
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const overlay = document.getElementById('overlay');
+
+const W = 480, H = 640;
+const CHICKEN_SIZE = 40;
+const STEP = 40;
+let chickenX, chickenY;
+let cars = [];
+let score = 0;
+let best = +localStorage.getItem('best') || 0;
+bestEl.textContent = best;
+let running = false;
+let rafId = null;
+let lastTime = 0;
+
+const lanes = [
+  { y: 120, speed: 120, dir: 1, count: 3, color: '#e74c3c' },
+  { y: 170, speed: 160, dir: -1, count: 2, color: '#3498db' },
+  { y: 220, speed: 100, dir: 1, count: 3, color: '#f39c12' },
+  { y: 270, speed: 180, dir: -1, count: 2, color: '#9b59b6' },
+  { y: 320, speed: 140, dir: 1, count: 3, color: '#1abc9c' },
+  { y: 370, speed: 200, dir: -1, count: 2, color: '#e67e22' },
+  { y: 420, speed: 110, dir: 1, count: 3, color: '#2ecc71' },
+];
+
+function resetCars() {
+  cars.forEach(c => c.el.remove());
+  cars = [];
+  lanes.forEach(lane => {
+    for (let i = 0; i < lane.count; i++) {
+      const el = document.createElement('div');
+      el.className = 'car';
+      el.style.background = lane.color;
+      el.textContent = '🚗';
+      game.appendChild(el);
+      cars.push({ el, lane, x: (i * (W / lane.count)) % W, y: lane.y });
+    }
+  });
+}
+
+function resetChicken() {
+  chickenX = W/2 - CHICKEN_SIZE/2;
+  chickenY = H - CHICKEN_SIZE - 10;
+  updateChicken();
+}
+
+function updateChicken() {
+  chicken.style.left = chickenX + 'px';
+  chicken.style.top = chickenY + 'px';
+}
+
+function startGame() {
+  score = 0;
+  scoreEl.textContent = score;
+  resetCars();
+  resetChicken();
+  overlay.style.display = 'none';
+  running = true;
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(loop);
+}
+
+function endGame(msg) {
+  running = false;
+  cancelAnimationFrame(rafId);
+  if (score > best) { best = score; localStorage.setItem('best', best); bestEl.textContent = best; }
+  overlay.innerHTML = `<div>${msg}</div><div>分數: ${score}</div><button id="startBtn">再來一次</button>`;
+  overlay.style.display = 'flex';
+  document.getElementById('startBtn').onclick = startGame;
+}
+
+function loop(t) {
+  if (!running) return;
+  const dt = (t - lastTime) / 1000;
+  lastTime = t;
+  // move cars
+  cars.forEach(c => {
+    const lane = c.lane;
+    c.x += lane.speed * lane.dir * dt;
+    if (lane.dir > 0 && c.x > W) c.x = -60;
+    if (lane.dir < 0 && c.x < -60) c.x = W;
+    c.el.style.left = c.x + 'px';
+    c.el.style.top = c.y + 'px';
+  });
+  // collision
+  const cx = chickenX + CHICKEN_SIZE/2;
+  const cy = chickenY + CHICKEN_SIZE/2;
+  for (const c of cars) {
+    if (Math.abs(cx - (c.x + 30)) < 38 && Math.abs(cy - (c.y + 20)) < 28) {
+      endGame('💥 撞到了！');
+      return;
+    }
+  }
+  // reach top (safe zone y < 80)
+  if (chickenY < 80) {
+    score++;
+    scoreEl.textContent = score;
+    resetChicken();
+  }
+  rafId = requestAnimationFrame(loop);
+}
+
+document.addEventListener('keydown', e => {
+  if (!running) {
+    if (e.code === 'Space') startGame();
+    return;
+  }
+  let moved = false;
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { chickenY = Math.max(0, chickenY - STEP); moved = true; }
+  if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { chickenY = Math.min(H - CHICKEN_SIZE, chickenY + STEP); moved = true; }
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { chickenX = Math.max(0, chickenX - STEP); moved = true; }
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { chickenX = Math.min(W - CHICKEN_SIZE, chickenX + STEP); moved = true; }
+  if (moved) { updateChicken(); e.preventDefault(); }
+});
+
+document.getElementById('startBtn').onclick = startGame;
+</script>
+</body>
+</html>
