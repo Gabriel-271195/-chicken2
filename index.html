@@ -35,8 +35,8 @@
   }
   .car::after { content:''; position:absolute; bottom:-4px; left:6px; right:6px; height:4px; background:rgba(0,0,0,.3); border-radius:50%; filter:blur(2px); }
   #chicken {
-    position: absolute; font-size: 38px; width: 44px; height: 44px;
-    display: flex; align-items: center; justify-content: center;
+    position: absolute; width: 48px; height: 48px;
+    object-fit: contain;
     filter: drop-shadow(0 2px 2px rgba(0,0,0,.3));
     transition: transform .12s;
   }
@@ -66,15 +66,14 @@
 </style>
 </head>
 <body>
-  <h1>🐔 小雞過馬路</h1>
+  <h1>🌿 妙蛙種子過馬路</h1>
   <div class="info">分數 <b id="score">0</b>　最高 <b id="best">0</b>　速度 <b id="speed">1×</b></div>
   <div id="game">
     <div class="safe-zone safe-top"></div>
     <div class="safe-zone safe-bottom"></div>
-    <div id="chicken">🐔</div>
-    <div id="overlay">
-      <h2>小雞過馬路</h2>
-      <p>按方向鍵或 WASD 移動，到達對岸得分。速度會逐漸加快！</p>
+    <img id="chicken" src="bulbasaur.webp" alt="妙蛙種子" />    <div id="overlay">
+      <h2>妙蛙種子過馬路</h2>
+      <p>按方向鍵或 WASD 移動妙蛙種子，到達對岸得分。速度會逐漸加快！</p>
       <button id="startBtn">開始遊戲</button>
     </div>
   </div>
@@ -96,7 +95,7 @@ const speedEl = document.getElementById('speed');
 const overlay = document.getElementById('overlay');
 
 const W = 480, H = 640;
-const SIZE = 44;
+const SIZE = 48;
 const STEP = 44;
 let x, y, cars = [], score = 0, best = +localStorage.getItem('best') || 0;
 bestEl.textContent = best;
